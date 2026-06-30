@@ -1,0 +1,40 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: lab-crm-postgres
+    restart: unless-stopped
+    ports:
+      - "5435:5432"
+    environment:
+      POSTGRES_USER: labcrm
+      POSTGRES_PASSWORD: labcrm_local_password
+      POSTGRES_DB: labcrm
+    volumes:
+      - ./.data/postgres:/var/lib/postgresql/data
+
+  minio:
+    image: minio/minio:latest
+    container_name: lab-crm-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: labcrm_minio
+      MINIO_ROOT_PASSWORD: labcrm_minio_password
+    volumes:
+      - ./.data/minio:/data
+
+  minio-setup:
+    image: minio/mc:latest
+    depends_on:
+      - minio
+    entrypoint: >
+      /bin/sh -c "
+      sleep 5;
+      mc alias set local http://minio:9000 labcrm_minio labcrm_minio_password;
+      mc mb -p local/lab-files;
+      mc anonymous set none local/lab-files;
+      exit 0;
+      "
