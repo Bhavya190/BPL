@@ -6,6 +6,7 @@ import { ResultEntrySchema } from "../../lib/validators/result";
 import { ResultStatus, OrderStatus, ActivityEntityType } from "@prisma/client";
 import { logActivity } from "../../lib/audit/log-activity";
 import { revalidatePath } from "next/cache";
+import { serializeDecimals } from "../../lib/db/serialize";
 
 export async function saveDraftResult(formData: any) {
   const session = await requireAdmin();
@@ -61,7 +62,7 @@ export async function saveDraftResult(formData: any) {
 
   revalidatePath("/results");
   revalidatePath(`/results/${before.orderItem.orderId}`);
-  return result;
+  return serializeDecimals(result);
 }
 
 export async function finalizeOrderResults(orderId: string) {

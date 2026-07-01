@@ -18,6 +18,7 @@ export function serializeDecimals<T>(obj: T): any {
   if (
     obj instanceof Decimal ||
     (typeof obj === "object" && obj.constructor?.name === "Decimal") ||
+    (typeof obj === "object" && typeof (obj as any).toNumber === "function" && typeof (obj as any).toFixed === "function") ||
     (typeof obj === "object" && (obj as any).d && (obj as any).e !== undefined && (obj as any).s !== undefined)
   ) {
     return Number(obj.toString());

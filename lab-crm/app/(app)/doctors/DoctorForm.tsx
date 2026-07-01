@@ -1,14 +1,22 @@
 "use client";
 
-import React, { useState, useTransition } from "react";
-import { createDoctor } from "../../../server/actions/doctors";
+import React, { useState, useEffect, useTransition } from "react";
+import { createDoctor, updateDoctor } from "../../../server/actions/doctors";
 
 interface Clinic {
   id: string;
   name: string;
 }
 
-export function DoctorForm({ clinics }: { clinics: Clinic[] }) {
+export function DoctorForm({ 
+  clinics, 
+  initialData, 
+  onCancel 
+}: { 
+  clinics: Clinic[]; 
+  initialData?: any; 
+  onCancel?: () => void; 
+}) {
   const [name, setName] = useState("");
   const [specialty, setSpecialty] = useState("");
   const [phone, setPhone] = useState("");
@@ -19,6 +27,17 @@ export function DoctorForm({ clinics }: { clinics: Clinic[] }) {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const [isPending, startTransition] = useTransition();
+
+  useEffect(() => {
+    setName(initialData?.name || "");
+    setSpecialty(initialData?.specialty || "");
+    setPhone(initialData?.phone || "");
+    setEmail(initialData?.email || "");
+    setClinicId(initialData?.clinicId || "");
+    setNotes(initialData?.notes || "");
+    setError(null);
+    setSuccess(false);
+  }, [initialData]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -32,25 +51,30 @@ export function DoctorForm({ clinics }: { clinics: Clinic[] }) {
 
     startTransition(async () => {
       try {
-        await createDoctor({
+        const payload = {
           name,
           specialty: specialty || null,
           phone: phone || null,
           email: email || null,
           clinicId: clinicId || null,
           notes: notes || null,
-        });
+        };
 
-        // Reset
-        setName("");
-        setSpecialty("");
-        setPhone("");
-        setEmail("");
-        setClinicId("");
-        setNotes("");
+        if (initialData) {
+          await updateDoctor(initialData.id, payload);
+        } else {
+          await createDoctor(payload);
+          // Reset
+          setName("");
+          setSpecialty("");
+          setPhone("");
+          setEmail("");
+          setClinicId("");
+          setNotes("");
+        }
         setSuccess(true);
       } catch (err: any) {
-        setError(err.message || "Failed to add doctor");
+        setError(err.message || "Failed to save doctor");
       }
     });
   };
@@ -138,13 +162,27 @@ export function DoctorForm({ clinics }: { clinics: Clinic[] }) {
         />
       </div>
 
-      <button
-        type="submit"
-        disabled={isPending}
-        className="w-full rounded-md bg-teal-700 py-2 font-bold text-white hover:bg-teal-850 transition-colors disabled:opacity-50 cursor-pointer shadow-sm text-sm"
-      >
-        {isPending ? "Adding..." : "Add Referral Doctor"}
-      </button>
+      <div className="flex gap-2">
+        {initialData && (
+          <button
+            type="button"
+            onClick={onCancel}
+            className="w-1/3 rounded-md border border-slate-350 bg-white py-2 font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer text-sm"
+          >
+            Cancel
+          </button>
+        )}
+        <button
+          type="submit"
+          disabled={isPending}
+          className={`${initialData ? "w-2/3" : "w-full"} rounded-md bg-teal-700 py-2 font-bold text-white hover:bg-teal-850 transition-colors disabled:opacity-50 cursor-pointer shadow-sm text-sm`}
+        >
+          {isPending 
+            ? (initialData ? "Updating..." : "Adding...") 
+            : (initialData ? "Update Doctor" : "Add Referral Doctor")
+          }
+        </button>
+      </div>
     </form>
   );
 }

@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState, useTransition } from "react";
-import { createClinic } from "../../../server/actions/clinics";
+import React, { useState, useEffect, useTransition } from "react";
+import { createClinic, updateClinic } from "../../../server/actions/clinics";
 
-export function ClinicForm() {
+export function ClinicForm({ initialData, onCancel }: { initialData?: any; onCancel?: () => void }) {
   const [name, setName] = useState("");
   const [contactName, setContactName] = useState("");
   const [phone, setPhone] = useState("");
@@ -17,6 +17,19 @@ export function ClinicForm() {
   const [success, setSuccess] = useState(false);
   const [isPending, startTransition] = useTransition();
 
+  useEffect(() => {
+    setName(initialData?.name || "");
+    setContactName(initialData?.contactName || "");
+    setPhone(initialData?.phone || "");
+    setEmail(initialData?.email || "");
+    setAddressLine(initialData?.addressLine || "");
+    setCity(initialData?.city || "");
+    setState(initialData?.state || "");
+    setNotes(initialData?.notes || "");
+    setError(null);
+    setSuccess(false);
+  }, [initialData]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -29,7 +42,7 @@ export function ClinicForm() {
 
     startTransition(async () => {
       try {
-        await createClinic({
+        const payload = {
           name,
           contactName: contactName || null,
           phone: phone || null,
@@ -38,20 +51,25 @@ export function ClinicForm() {
           city: city || null,
           state: state || null,
           notes: notes || null,
-        });
+        };
 
-        // Reset
-        setName("");
-        setContactName("");
-        setPhone("");
-        setEmail("");
-        setAddressLine("");
-        setCity("");
-        setState("");
-        setNotes("");
+        if (initialData) {
+          await updateClinic(initialData.id, payload);
+        } else {
+          await createClinic(payload);
+          // Reset
+          setName("");
+          setContactName("");
+          setPhone("");
+          setEmail("");
+          setAddressLine("");
+          setCity("");
+          setState("");
+          setNotes("");
+        }
         setSuccess(true);
       } catch (err: any) {
-        setError(err.message || "Failed to add clinic");
+        setError(err.message || "Failed to save clinic");
       }
     });
   };
@@ -154,13 +172,27 @@ export function ClinicForm() {
         />
       </div>
 
-      <button
-        type="submit"
-        disabled={isPending}
-        className="w-full rounded-md bg-teal-700 py-2 font-bold text-white hover:bg-teal-855 transition-colors disabled:opacity-50 cursor-pointer shadow-sm text-sm"
-      >
-        {isPending ? "Adding..." : "Add Partner Clinic"}
-      </button>
+      <div className="flex gap-2">
+        {initialData && (
+          <button
+            type="button"
+            onClick={onCancel}
+            className="w-1/3 rounded-md border border-slate-350 bg-white py-2 font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer text-sm"
+          >
+            Cancel
+          </button>
+        )}
+        <button
+          type="submit"
+          disabled={isPending}
+          className={`${initialData ? "w-2/3" : "w-full"} rounded-md bg-teal-700 py-2 font-bold text-white hover:bg-teal-850 transition-colors disabled:opacity-50 cursor-pointer shadow-sm text-sm`}
+        >
+          {isPending 
+            ? (initialData ? "Updating..." : "Adding...") 
+            : (initialData ? "Update Clinic" : "Add Partner Clinic")
+          }
+        </button>
+      </div>
     </form>
   );
 }

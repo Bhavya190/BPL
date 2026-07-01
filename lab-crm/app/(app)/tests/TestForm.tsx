@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useState, useTransition } from "react";
-import { createTest } from "../../../server/actions/tests";
+import React, { useState, useEffect, useTransition } from "react";
+import { createTest, updateTest } from "../../../server/actions/tests";
 import { ResultFormatType } from "@prisma/client";
 
-export function TestForm() {
+export function TestForm({ initialData, onCancel }: { initialData?: any; onCancel?: () => void }) {
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
   const [category, setCategory] = useState("Biochemistry");
@@ -21,6 +21,23 @@ export function TestForm() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const [isPending, startTransition] = useTransition();
+
+  useEffect(() => {
+    setCode(initialData?.code || "");
+    setName(initialData?.name || "");
+    setCategory(initialData?.category || "Biochemistry");
+    setSampleType(initialData?.sampleType || "Serum");
+    setPrice(initialData?.price !== undefined ? String(initialData.price) : "");
+    setTurnaroundHours(initialData?.turnaroundHours !== undefined ? String(initialData.turnaroundHours) : "24");
+    setResultFormat(initialData?.resultFormat || ResultFormatType.NUMERIC);
+    setUnit(initialData?.unit || "");
+    setReferenceRangeLow(initialData?.referenceRangeLow !== null && initialData?.referenceRangeLow !== undefined ? String(initialData.referenceRangeLow) : "");
+    setReferenceRangeHigh(initialData?.referenceRangeHigh !== null && initialData?.referenceRangeHigh !== undefined ? String(initialData.referenceRangeHigh) : "");
+    setReferenceRangeText(initialData?.referenceRangeText || "");
+    setSchemaText(initialData?.resultSchema ? JSON.stringify(initialData.resultSchema, null, 2) : "");
+    setError(null);
+    setSuccess(false);
+  }, [initialData]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,7 +69,7 @@ export function TestForm() {
 
     startTransition(async () => {
       try {
-        await createTest({
+        const payload = {
           code: code.toUpperCase().trim(),
           name,
           category,
@@ -65,22 +82,27 @@ export function TestForm() {
           referenceRangeHigh: referenceRangeHigh ? parseFloat(referenceRangeHigh) : null,
           referenceRangeText: referenceRangeText || null,
           resultSchema: parsedSchema,
-        });
+        };
 
-        // Reset
-        setCode("");
-        setName("");
-        setPrice("");
-        setTurnaroundHours("24");
-        setResultFormat(ResultFormatType.NUMERIC);
-        setUnit("");
-        setReferenceRangeLow("");
-        setReferenceRangeHigh("");
-        setReferenceRangeText("");
-        setSchemaText("");
+        if (initialData) {
+          await updateTest(initialData.id, payload);
+        } else {
+          await createTest(payload);
+          // Reset
+          setCode("");
+          setName("");
+          setPrice("");
+          setTurnaroundHours("24");
+          setResultFormat(ResultFormatType.NUMERIC);
+          setUnit("");
+          setReferenceRangeLow("");
+          setReferenceRangeHigh("");
+          setReferenceRangeText("");
+          setSchemaText("");
+        }
         setSuccess(true);
       } catch (err: any) {
-        setError(err.message || "Failed to add test");
+        setError(err.message || "Failed to save test");
       }
     });
   };
@@ -258,13 +280,27 @@ export function TestForm() {
         </div>
       )}
 
-      <button
-        type="submit"
-        disabled={isPending}
-        className="w-full rounded-md bg-teal-700 py-2 font-bold text-white hover:bg-teal-850 transition-colors disabled:opacity-50 cursor-pointer shadow-sm text-sm"
-      >
-        {isPending ? "Adding..." : "Add Investigation Test"}
-      </button>
+      <div className="flex gap-2">
+        {initialData && (
+          <button
+            type="button"
+            onClick={onCancel}
+            className="w-1/3 rounded-md border border-slate-350 bg-white py-2 font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer text-sm"
+          >
+            Cancel
+          </button>
+        )}
+        <button
+          type="submit"
+          disabled={isPending}
+          className={`${initialData ? "w-2/3" : "w-full"} rounded-md bg-teal-700 py-2 font-bold text-white hover:bg-teal-850 transition-colors disabled:opacity-50 cursor-pointer shadow-sm text-sm`}
+        >
+          {isPending 
+            ? (initialData ? "Updating..." : "Adding...") 
+            : (initialData ? "Update Test" : "Add Investigation Test")
+          }
+        </button>
+      </div>
     </form>
   );
 }

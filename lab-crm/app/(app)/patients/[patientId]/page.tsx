@@ -4,6 +4,7 @@ import Link from "next/link";
 import { StatusBadge } from "../../../../components/ui/StatusBadge";
 import { Money } from "../../../../components/ui/Money";
 import { notFound } from "next/navigation";
+import { PatientDetailActions } from "./PatientDetailActions";
 
 export const revalidate = 0; // Dynamic server component
 
@@ -33,6 +34,12 @@ export default async function PatientDetailPage({ params }: PageProps) {
   if (!patient || patient.deletedAt) {
     notFound();
   }
+
+  // Fetch doctors and clinics for the edit form dropdowns
+  const [doctors, clinics] = await Promise.all([
+    prisma.referralDoctor.findMany({ where: { deletedAt: null }, orderBy: { name: "asc" } }),
+    prisma.partnerClinic.findMany({ where: { deletedAt: null }, orderBy: { name: "asc" } })
+  ]);
 
   const age = patient.birthDate
     ? Math.floor((Date.now() - new Date(patient.birthDate).getTime()) / 31557600000)
@@ -120,6 +127,7 @@ export default async function PatientDetailPage({ params }: PageProps) {
                 <p className="bg-slate-50 p-2.5 rounded text-slate-700 italic leading-relaxed">{patient.notes}</p>
               </div>
             )}
+            <PatientDetailActions patient={patient} doctors={doctors} clinics={clinics} />
           </div>
 
           {/* Account/Billing Summary Card */}

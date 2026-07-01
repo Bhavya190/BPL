@@ -6,6 +6,7 @@ import { TestSchema } from "../../lib/validators/test";
 import { logActivity } from "../../lib/audit/log-activity";
 import { ActivityEntityType } from "@prisma/client";
 import { revalidatePath } from "next/cache";
+import { serializeDecimals } from "../../lib/db/serialize";
 
 export async function createTest(formData: any) {
   const session = await requireAdmin();
@@ -37,7 +38,7 @@ export async function createTest(formData: any) {
   });
 
   revalidatePath("/tests");
-  return test;
+  return serializeDecimals(test);
 }
 
 export async function updateTest(id: string, formData: any) {
@@ -76,7 +77,7 @@ export async function updateTest(id: string, formData: any) {
 
   revalidatePath("/tests");
   revalidatePath(`/tests/${id}`);
-  return test;
+  return serializeDecimals(test);
 }
 
 export async function archiveTest(id: string) {
@@ -99,5 +100,5 @@ export async function archiveTest(id: string) {
   });
 
   revalidatePath("/tests");
-  return test;
+  return serializeDecimals(test);
 }

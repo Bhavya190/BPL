@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useTransition } from "react";
-import { generateReport, createShareLink, revokeShareLink, markReportDelivered } from "../../../../server/actions/reports";
+import { generateReport, createShareLink, revokeShareLink, markReportDelivered, deleteReport } from "../../../../server/actions/reports";
 import { Button } from "../../../../components/ui/Button";
 
 export function ReportDetailActions({ report }: { report: any }) {
@@ -66,6 +66,20 @@ export function ReportDetailActions({ report }: { report: any }) {
     }
   };
 
+  const handleDeleteReport = () => {
+    if (confirm("Are you sure you want to delete this report? This will delete the PDF and the report records, and revert the order status back to RESULTS_READY.")) {
+      startTransition(async () => {
+        try {
+          await deleteReport(report.id);
+          alert("Report deleted successfully.");
+          window.location.href = "/reports";
+        } catch (err: any) {
+          alert(err.message || "Failed to delete report");
+        }
+      });
+    }
+  };
+
   return (
     <div className="space-y-6 text-xs">
       {/* 1. Core Actions */}
@@ -100,6 +114,15 @@ export function ReportDetailActions({ report }: { report: any }) {
             onClick={handleRegenerate}
           >
             Regenerate/Amend PDF
+          </Button>
+
+          <Button
+            variant="danger"
+            loading={isPending}
+            onClick={handleDeleteReport}
+            className="w-full mt-1"
+          >
+            Delete Report Document
           </Button>
         </div>
       </div>

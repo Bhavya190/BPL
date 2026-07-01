@@ -6,6 +6,7 @@ import { PaymentSchema } from "../../lib/validators/payment";
 import { computeInvoiceTotals } from "../../lib/billing/invoice-calculator";
 import { ActivityEntityType } from "@prisma/client";
 import { revalidatePath } from "next/cache";
+import { serializeDecimals } from "../../lib/db/serialize";
 
 export async function recordPayment(formData: any) {
   const session = await requireAdmin();
@@ -75,5 +76,5 @@ export async function recordPayment(formData: any) {
   revalidatePath("/orders");
   revalidatePath(`/orders/${result.invoiceId}`);
   revalidatePath("/dashboard");
-  return result;
+  return serializeDecimals(result);
 }

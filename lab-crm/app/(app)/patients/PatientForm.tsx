@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState, useTransition } from "react";
-import { createPatient } from "../../../server/actions/patients";
+import React, { useState, useEffect, useTransition } from "react";
+import { createPatient, updatePatient } from "../../../server/actions/patients";
 import { Gender } from "@prisma/client";
 
 interface Doctor {
@@ -14,7 +14,17 @@ interface Clinic {
   name: string;
 }
 
-export function PatientForm({ doctors, clinics }: { doctors: Doctor[]; clinics: Clinic[] }) {
+export function PatientForm({ 
+  doctors, 
+  clinics, 
+  initialData, 
+  onCancel 
+}: { 
+  doctors: Doctor[]; 
+  clinics: Clinic[]; 
+  initialData?: any; 
+  onCancel?: () => void; 
+}) {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [phone, setPhone] = useState("");
@@ -33,6 +43,35 @@ export function PatientForm({ doctors, clinics }: { doctors: Doctor[]; clinics: 
   const [success, setSuccess] = useState(false);
   const [isPending, startTransition] = useTransition();
 
+  useEffect(() => {
+    setFirstName(initialData?.firstName || "");
+    setLastName(initialData?.lastName || "");
+    setPhone(initialData?.phone || "");
+    setEmail(initialData?.email || "");
+    setGender(initialData?.gender || Gender.UNKNOWN);
+    
+    // Format birthDate string to yyyy-MM-dd for HTML input
+    let bDateStr = "";
+    if (initialData?.birthDate) {
+      const d = new Date(initialData.birthDate);
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      bDateStr = `${year}-${month}-${day}`;
+    }
+    setBirthDate(bDateStr);
+    
+    setAddressLine(initialData?.addressLine || "");
+    setCity(initialData?.city || "");
+    setState(initialData?.state || "");
+    setPostalCode(initialData?.postalCode || "");
+    setNotes(initialData?.notes || "");
+    setReferralDoctorId(initialData?.referralDoctorId || "");
+    setClinicId(initialData?.clinicId || "");
+    setError(null);
+    setSuccess(false);
+  }, [initialData]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -45,13 +84,13 @@ export function PatientForm({ doctors, clinics }: { doctors: Doctor[]; clinics: 
 
     startTransition(async () => {
       try {
-        await createPatient({
+        const payload = {
           firstName,
           lastName,
           phone: phone || null,
           email: email || null,
           gender,
-          birthDate: birthDate || null,
+          birthDate: birthDate ? new Date(birthDate) : null,
           addressLine: addressLine || null,
           city: city || null,
           state: state || null,
@@ -59,25 +98,30 @@ export function PatientForm({ doctors, clinics }: { doctors: Doctor[]; clinics: 
           notes: notes || null,
           referralDoctorId: referralDoctorId || null,
           clinicId: clinicId || null,
-        });
+        };
 
-        // Reset form
-        setFirstName("");
-        setLastName("");
-        setPhone("");
-        setEmail("");
-        setGender(Gender.UNKNOWN);
-        setBirthDate("");
-        setAddressLine("");
-        setCity("");
-        setState("");
-        setPostalCode("");
-        setNotes("");
-        setReferralDoctorId("");
-        setClinicId("");
+        if (initialData) {
+          await updatePatient(initialData.id, payload);
+        } else {
+          await createPatient(payload);
+          // Reset
+          setFirstName("");
+          setLastName("");
+          setPhone("");
+          setEmail("");
+          setGender(Gender.UNKNOWN);
+          setBirthDate("");
+          setAddressLine("");
+          setCity("");
+          setState("");
+          setPostalCode("");
+          setNotes("");
+          setReferralDoctorId("");
+          setClinicId("");
+        }
         setSuccess(true);
       } catch (err: any) {
-        setError(err.message || "Failed to create patient");
+        setError(err.message || "Failed to save patient");
       }
     });
   };
@@ -251,13 +295,27 @@ export function PatientForm({ doctors, clinics }: { doctors: Doctor[]; clinics: 
         />
       </div>
 
-      <button
-        type="submit"
-        disabled={isPending}
-        className="w-full rounded-md bg-teal-700 py-2 font-bold text-white hover:bg-teal-850 transition-colors disabled:opacity-50 cursor-pointer shadow-sm text-sm"
-      >
-        {isPending ? "Submitting..." : "Register Patient"}
-      </button>
+      <div className="flex gap-2">
+        {initialData && (
+          <button
+            type="button"
+            onClick={onCancel}
+            className="w-1/3 rounded-md border border-slate-350 bg-white py-2 font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer text-sm"
+          >
+            Cancel
+          </button>
+        )}
+        <button
+          type="submit"
+          disabled={isPending}
+          className={`${initialData ? "w-2/3" : "w-full"} rounded-md bg-teal-700 py-2 font-bold text-white hover:bg-teal-850 transition-colors disabled:opacity-50 cursor-pointer shadow-sm text-sm`}
+        >
+          {isPending 
+            ? (initialData ? "Updating..." : "Submitting...") 
+            : (initialData ? "Update Patient" : "Register Patient")
+          }
+        </button>
+      </div>
     </form>
   );
 }

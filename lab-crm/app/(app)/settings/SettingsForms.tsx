@@ -255,7 +255,7 @@ export function SettingsForms({
             Since LabCRM runs as a local-first system within your Docker environment, all data volumes are stored locally. Make sure to back up these directories regularly:
           </p>
           <div className="bg-slate-50 p-2.5 rounded border border-slate-150 font-mono text-xxs text-slate-655 space-y-1">
-            <p>• PostgreSQL Database: <span className="font-bold text-slate-800">./lab-crm/.data/postgres</span></p>
+            <p>• MySQL Database: <span className="font-bold text-slate-800">./lab-crm/.data/mysql</span></p>
             <p>• MinIO PDF Storage: <span className="font-bold text-slate-800">./lab-crm/.data/minio</span></p>
           </div>
           <p className="text-slate-400 text-xxs leading-relaxed">

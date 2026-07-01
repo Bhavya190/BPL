@@ -6,7 +6,7 @@ This is a diagnostic lab operating system for one pathology or diagnostic lab ow
 
 The product is local-first for development:
 
-- PostgreSQL is the source of truth.
+- MySQL is the source of truth.
 - PDFs and uploads are stored locally through a Docker-hosted object storage service.
 - Firebase is not part of v1 runtime storage.
 - The storage layer is adapter-based so Firebase Storage can replace the local adapter later.
@@ -16,7 +16,7 @@ The product is local-first for development:
 
 - Next.js App Router
 - TypeScript
-- PostgreSQL
+- MySQL
 - Prisma
 - Docker Desktop
 - MinIO for local object/file storage
@@ -31,7 +31,7 @@ The product is local-first for development:
 
 Use Docker Desktop for:
 
-- `postgres`: relational source of truth
+- `mysql`: relational source of truth
 - `minio`: local object storage for reports and uploads
 - `minio-setup`: one-time bucket creation
 
@@ -40,18 +40,19 @@ MinIO keeps development production-like because the app writes and reads storage
 ```yaml
 # docker-compose.yml
 services:
-  postgres:
-    image: postgres:16
-    container_name: lab-crm-postgres
+  mysql:
+    image: mysql:8.0
+    container_name: lab-crm-mysql
     restart: unless-stopped
     ports:
-      - "5432:5432"
+      - "3306:3306"
     environment:
-      POSTGRES_USER: labcrm
-      POSTGRES_PASSWORD: labcrm_local_password
-      POSTGRES_DB: labcrm
+      MYSQL_ROOT_PASSWORD: root_local_password
+      MYSQL_DATABASE: labcrm
+      MYSQL_USER: labcrm
+      MYSQL_PASSWORD: labcrm_local_password
     volumes:
-      - ./.data/postgres:/var/lib/postgresql/data
+      - ./.data/mysql:/var/lib/mysql
 
   minio:
     image: minio/minio:latest
@@ -83,7 +84,7 @@ services:
 
 ```env
 # .env.local
-DATABASE_URL="postgresql://labcrm:labcrm_local_password@localhost:5432/labcrm?schema=public"
+DATABASE_URL="mysql://labcrm:labcrm_local_password@localhost:3306/labcrm"
 STORAGE_PROVIDER="local-object"
 LOCAL_OBJECT_ENDPOINT="http://localhost:9000"
 LOCAL_OBJECT_BUCKET="lab-files"
@@ -376,7 +377,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "mysql"
   url      = env("DATABASE_URL")
 }
 
@@ -834,7 +835,7 @@ Transaction rules:
 - Order creation: create `LabOrder`, `LabOrderItem`, `Invoice`, and `ActivityLog` in one transaction.
 - Result finalization: validate all required results, update result statuses, update order status, and log activity in one transaction.
 - Payment update: create `Payment`, recompute invoice collected/due/status, and log activity in one transaction.
-- Report generation: use transactional DB state changes, with object storage compensation because PostgreSQL and object storage cannot share a true atomic transaction.
+- Report generation: use transactional DB state changes, with object storage compensation because MySQL and object storage cannot share a true atomic transaction.
 
 ## PDF report workflow
 
@@ -1059,12 +1060,12 @@ Do not build Firebase into the v1 report workflow. Prepare for it by keeping sto
 - Public report access: do not require login, but validate token, expiry, revoked state, report status, and file existence.
 - Browser PDF caching: use private cache headers for authenticated previews and controlled cache headers for share links.
 - Audit log size: store compact before/after diffs for large objects.
-- Local backups: Docker volumes must be included in backup instructions for PostgreSQL and MinIO.
+- Local backups: Docker volumes must be included in backup instructions for MySQL and MinIO.
 - Firebase migration: share routes should stay app-owned so existing links do not expose or depend on provider URLs.
 
 ## First build checklist
 
-1. Create Next.js app and install Prisma, PostgreSQL client, Zod, MinIO/S3 client, PDF library, and UI dependencies.
+1. Create Next.js app and install Prisma, MySQL client, Zod, MinIO/S3 client, PDF library, and UI dependencies.
 2. Add Docker Compose and `.env.local.example`.
 3. Start Docker Desktop services.
 4. Run Prisma migration and seed admin user.

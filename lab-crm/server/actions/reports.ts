@@ -280,3 +280,61 @@ export async function markReportDelivered(reportId: string) {
   
   return report;
 }
+
+export async function deleteReport(reportId: string) {
+  const session = await requireAdmin();
+
+  const report = await prisma.report.findUnique({
+    where: { id: reportId },
+    include: { fileAsset: true }
+  });
+
+  if (!report) throw new Error("Report not found");
+
+  const storageKey = report.fileAsset?.storageKey;
+
+  await prisma.$transaction(async (tx) => {
+    // 1. Delete report (cascade will delete share links)
+    await tx.report.delete({
+      where: { id: reportId }
+    });
+
+    // 2. Delete file asset if it exists
+    if (report.fileAssetId) {
+      await tx.fileAsset.delete({
+        where: { id: report.fileAssetId }
+      });
+    }
+
+    // 3. Revert order status to RESULTS_READY
+    await tx.labOrder.update({
+      where: { id: report.orderId },
+      data: { status: OrderStatus.RESULTS_READY }
+    });
+
+    // 4. Log activity
+    await tx.activityLog.create({
+      data: {
+        actorId: session.userId,
+        entityType: ActivityEntityType.REPORT,
+        entityId: reportId,
+        action: "DELETE",
+        metadata: { reportNumber: report.reportNumber }
+      }
+    });
+  });
+
+  // 5. Delete file from object storage (best effort)
+  if (storageKey) {
+    try {
+      await storageService.deleteObject(storageKey);
+    } catch (err) {
+      console.error("Failed to delete report file from storage:", err);
+    }
+  }
+
+  revalidatePath("/reports");
+  revalidatePath(`/orders/${report.orderId}`);
+  revalidatePath("/dashboard");
+}
+

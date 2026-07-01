@@ -1,0 +1,13 @@
+{
+  "labProfile": {
+    "name": "ANTIGRAVITY PATHOLOGY LABS",
+    "address": "123 Diagnostic Block, Medical Hub, New Delhi",
+    "phone": "+91-98765-43210",
+    "email": "reports@antigravitylab.com"
+  },
+  "template": {
+    "headerText": "CONFIDENTIAL CLINICAL PATHOLOGY REPORT",
+    "footerText": "This report is generated for interpretation by qualified medical professionals only.",
+    "signatureText": "Dr. Rajesh Varma, MD"
+  }
+}
